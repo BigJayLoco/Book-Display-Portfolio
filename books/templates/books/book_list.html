@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Library</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .book-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+            height: 100%;
+        }
+        .book-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+        .book-image {
+            height: 250px;
+            object-fit: cover;
+            background-color: #e9ecef;
+        }
+        .rating {
+            color: #ffc107;
+        }
+        .category-badge {
+            font-size: 0.85rem;
+        }
+        .search-bar {
+            max-width: 600px;
+        }
+        .no-image {
+            height: 250px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 3rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'books:book_list' %}">
+                <i class="bi bi-book"></i> Book Library
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Search Bar -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <form method="get" action="{% url 'books:book_list' %}">
+                    <div class="input-group search-bar mx-auto">
+                        <input type="text" 
+                               class="form-control" 
+                               name="search" 
+                               placeholder="Search by name, category, or description..." 
+                               value="{{ search_query }}">
+                        <button class="btn btn-primary" type="submit">
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                        {% if search_query %}
+                        <a href="{% url 'books:book_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Clear
+                        </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Results Info -->
+        {% if search_query %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> 
+            Found {{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }} for "{{ search_query }}"
+        </div>
+        {% endif %}
+
+        <!-- Books Grid -->
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4 mb-4">
+            {% for book in page_obj %}
+            <div class="col">
+                <div class="card book-card">
+                    {% if book.image %}
+                    <img src="{{ book.image.url }}" class="card-img-top book-image" alt="{{ book.name }}">
+                    {% else %}
+                    <div class="no-image">
+                        <i class="bi bi-book-fill"></i>
+                    </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title">{{ book.name }}</h5>
+                        <p class="mb-2">
+                            <span class="badge bg-primary category-badge">{{ book.category }}</span>
+                        </p>
+                        <p class="rating mb-2">
+                            <i class="bi bi-star-fill"></i> {{ book.rating }}/5.0
+                        </p>
+                        <p class="card-text text-muted small">
+                            {{ book.description|truncatewords:20 }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="alert alert-warning text-center">
+                    <i class="bi bi-exclamation-triangle"></i> 
+                    {% if search_query %}
+                    No books found matching your search.
+                    {% else %}
+                    No books available in the library yet.
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.paginator.num_pages > 1 %}
+        <nav aria-label="Book pagination">
+            <ul class="pagination justify-content-center">
+                <!-- First Page -->
+                <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+                    <a class="page-link" href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}">
+                        <i class="bi bi-chevron-double-left"></i> First
+                    </a>
+                </li>
+                
+                <!-- Previous Page -->
+                <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+                    {% if page_obj.has_previous %}
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                        <i class="bi bi-chevron-left"></i> Previous
+                    </a>
+                    {% else %}
+                    <span class="page-link"><i class="bi bi-chevron-left"></i> Previous</span>
+                    {% endif %}
+                </li>
+                
+                <!-- Page Numbers -->
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                <!-- Next Page -->
+                <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+                    {% if page_obj.has_next %}
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                        Next <i class="bi bi-chevron-right"></i>
+                    </a>
+                    {% else %}
+                    <span class="page-link">Next <i class="bi bi-chevron-right"></i></span>
+                    {% endif %}
+                </li>
+                
+                <!-- Last Page -->
+                <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}">
+                        Last <i class="bi bi-chevron-double-right"></i>
+                    </a>
+                </li>
+            </ul>
+            
+            <!-- Page Info -->
+            <p class="text-center text-muted">
+                Page {{ current_page }} of {{ total_pages }} 
+                ({{ page_obj.paginator.count }} total book{{ page_obj.paginator.count|pluralize }})
+            </p>
+        </nav>
+        {% endif %}
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-light text-center py-3 mt-5">
+        <div class="container">
+            <p class="text-muted mb-0">
+                <i class="bi bi-book-half"></i> Book Library &copy; 2026
+            </p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
